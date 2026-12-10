@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+
 name: Image CA Trust
 
 on:
@@ -21,31 +22,45 @@ on:
       - .ci/verify-image-ca-trust.sh
       - hack/verify-ca-trust/**
       - .github/workflows/image-ca-trust.yml
-      - .github/workflows/release-operator.yml
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   image-ca-trust:
     name: Image CA Trust (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         arch: [amd64, arm64]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: '1.26.10'
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
           cache: false
-      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         if: matrix.arch != 'amd64'
         with:
+          image: docker.io/tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
           platforms: arm64
+          cache-image: false
+
       - name: Run checker unit tests
         run: GOWORK=off go test ./hack/verify-ca-trust
+
+      # Builds the runtime stage locally (nothing is pushed) and checks its trust store with no network.
       - name: Verify runtime trust store without network access
         env:
           PLATFORM: linux/${{ matrix.arch }}

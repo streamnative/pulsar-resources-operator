@@ -28,8 +28,6 @@ header:
     - 'LICENSE'
     - 'NOTICE'
     - '.github/CODEOWNERS'
-    - '.github/operatorhub/'
-    - '.github/openshift/'
     - 'PROJECT'
     - '**/go.mod'
     - '**/go.work'

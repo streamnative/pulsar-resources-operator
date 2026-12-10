@@ -1,0 +1,52 @@
+# Copyright 2024 StreamNative
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+
+name: Set up chart-testing
+description: >-
+  Installs chart-testing (ct) from its release tarball after a SHA-256 check, and
+  yamllint and Yamale from PyPI with hash-checked requirements. No tool cache is used.
+
+runs:
+  using: composite
+  steps:
+    - name: Install chart-testing
+      shell: bash
+      env:
+        CT_VERSION: "3.15.0"
+        CT_SHA256: "467561730f25fe09d5e6cd09a3e1f6aa759871c657a57602947c716d9be2c583"
+      run: |
+        set -euo pipefail
+        ct_dir="${RUNNER_TEMP}/chart-testing"
+        mkdir -p "${ct_dir}"
+        curl --fail --retry 5 --retry-delay 1 -sSLo "${ct_dir}/ct.tar.gz" \
+          "https://github.com/helm/chart-testing/releases/download/v${CT_VERSION}/chart-testing_${CT_VERSION}_linux_amd64.tar.gz"
+        echo "${CT_SHA256}  ${ct_dir}/ct.tar.gz" | sha256sum --check --strict
+        tar -xzf "${ct_dir}/ct.tar.gz" -C "${ct_dir}" ct etc/chart_schema.yaml etc/lintconf.yaml
+        echo "${ct_dir}" >> "${GITHUB_PATH}"
+        echo "CT_CONFIG_DIR=${ct_dir}/etc" >> "${GITHUB_ENV}"
+        "${ct_dir}/ct" version
+
+    - name: Install yamllint and Yamale
+      shell: bash
+      env:
+        REQUIREMENTS: ${{ github.action_path }}/requirements.txt
+      run: |
+        set -euo pipefail
+        venv_dir="${RUNNER_TEMP}/chart-testing-venv"
+        python3 -m venv "${venv_dir}"
+        "${venv_dir}/bin/pip" install --disable-pip-version-check --no-cache-dir \
+          --require-hashes --only-binary=:all: -r "${REQUIREMENTS}"
+        echo "${venv_dir}/bin" >> "${GITHUB_PATH}"
+        "${venv_dir}/bin/yamllint" --version
