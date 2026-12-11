@@ -71,3 +71,11 @@ jobs:
       # Runs the controller and package tests against envtest (a local kube-apiserver and etcd).
       - name: Run unit tests
         run: make test
+
+      # make test regenerates the deepcopy code and runs go fmt; fail if that changed any Go file.
+      # The CRD manifests under config/crd/bases are not compared: the committed ones carry
+      # license headers and were generated with an older controller-gen than the Makefile pins.
+      - name: Check generated Go code is up to date
+        run: |
+          git add --intent-to-add -- '*.go'
+          git diff --exit-code -- '*.go'
