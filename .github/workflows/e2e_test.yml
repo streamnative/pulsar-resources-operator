@@ -12,17 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+
 name: Operator E2e tests
 
 on:
   pull_request:
-    branches:
-      - "*"
     paths:
       - "**.go"
       - ".github/workflows/e2e_test.yml"
-env:
-  GOPRIVATE: github.com/streamnative
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   e2e-test:
     name: E2e tests for Operators
@@ -30,52 +34,46 @@ jobs:
       matrix:
         alwaysUpdatePulsar: ["true", "false"]
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
     env:
       ALWAYS_UPDATE_PULSAR_RESOURCE: ${{ matrix.alwaysUpdatePulsar }}
-      GOPRIVATE: github.com/streamnative
-      ACCESS_TOKEN: ${{ secrets.SNBOT_GITHUB_TOKEN }}
       IMAGE: streamnative/sn-platform:2.10.4.3
       WATCH_CERT_MANAGER_CRDS: "false"
     steps:
-      - name: Free Disk Space (Ubuntu)
-        uses: jlumbroso/free-disk-space@v1.3.0
-        with:
-          # this might remove tools that are actually needed,
-          # if set to "true" but frees about 6 GB
-          tool-cache: false
-          # all of these default to true, but feel free to set to
-          # "false" if necessary for your workflow
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: true
-
-      - name: Cleanup disk
-        run: sudo rm -rf /usr/local/.ghcup
+      - name: Free disk space
+        run: |
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/local/share/boost
+          sudo docker image prune --all --force
+          sudo swapoff -a
+          sudo rm -f /mnt/swapfile
+          df -h
 
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.work
-        id: go
-
-      - name: Set up Git token
-        run: |
-          git config --global url."https://${ACCESS_TOKEN}:@github.com/".insteadOf "https://github.com/"
+          cache: false
 
       - name: Set up Ginkgo
-        run: |
-          go install github.com/onsi/ginkgo/ginkgo@latest
+        run: go install github.com/onsi/ginkgo/ginkgo@v1.16.5
 
       # TODO the k8s version should be configurable
       - name: Setup K8s cluster
+        env:
+          KIND_VERSION: v0.23.0
+          KIND_SHA256: "1d86e3069ffbe3da9f1a918618aecbc778e00c75f838882d0dfa2d363bc4a68c"
         run: |
-          curl -Lo ./kind https://kind.sigs.k8s.io/dl/v0.23.0/kind-linux-amd64
+          set -euo pipefail
+          curl --fail --retry 5 --retry-delay 1 -sSLo ./kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_SHA256}  ./kind" | sha256sum --check --strict
           chmod +x ./kind
           export PATH="$PWD:$PATH"
           kind version
@@ -83,14 +81,17 @@ jobs:
 
       - name: Initialize K8s cluster
         run: |
+          export PATH="$PWD:$PATH"
           docker pull "$IMAGE"
           kind load docker-image --name pulsar-dev --nodes pulsar-dev-worker "$IMAGE"
           docker pull docker.cloudsmith.io/streamnative/operators/kubebuilder/kube-rbac-proxy:v0.8.0
           kind load docker-image --name pulsar-dev docker.cloudsmith.io/streamnative/operators/kubebuilder/kube-rbac-proxy:v0.8.0
           df -h
 
+      # Builds the operator image locally and loads it into kind; nothing is pushed.
       - name: Build and Setup Pulsar Resources Operator
         run: |
+          export PATH="$PWD:$PATH"
           make docker-build
           kind load docker-image --name pulsar-dev controller:latest
           make deploy
@@ -120,8 +121,3 @@ jobs:
           cd tests
           go mod tidy
           ~/go/bin/ginkgo --trace --progress ./operator
-
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@v3
-        timeout-minutes: 15
-        if: failure()
