@@ -26,8 +26,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Build the manager binary
-FROM golang:1.26.10-alpine3.23 as builder
+# Build the manager binary. Base images are pinned by the digest of their multi-arch index; update the tag and
+# digest together (docker buildx imagetools inspect <image>:<tag>).
+# The builder runs on the build host's platform and cross-compiles the manager for the target platform, so a
+# multi-platform build (docker buildx build --platform linux/amd64,linux/arm64) gives each image its own binary.
+FROM --platform=$BUILDPLATFORM golang:1.26.10-alpine3.23@sha256:78e7f1e419545bc4b8b5ee8a40a99ddb5df1216d38681dbab2eeb1fdb2427f43 AS builder
 
 RUN apk add --no-cache ca-certificates git
 
@@ -46,14 +49,15 @@ COPY api/ api/
 COPY controllers/ controllers/
 COPY pkg/ pkg/
 
-# Build
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GO111MODULE=on go build -a -o manager main.go
+# Build for the target platform (set by BuildKit, e.g. linux/arm64 -> TARGETOS=linux TARGETARCH=arm64)
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GO111MODULE=on go build -a -o manager main.go
 
 
 # Use ubi image as the base image which is required by the red hat certification.
 # Base on the image size, the order is ubi > ubi-minimal > ubi-micro.
 # https://access.redhat.com/documentation/en-us/red_hat_software_certification/8.45/html/red_hat_openshift_software_certification_policy_guide/assembly-requirements-for-container-images_openshift-sw-cert-policy-introduction#con-image-metadata-requirements_openshift-sw-cert-policy-container-images
-FROM registry.access.redhat.com/ubi8/ubi-minimal:latest
+FROM registry.access.redhat.com/ubi8/ubi-minimal:8.10@sha256:732ff27c1d7fcb9e94a7cc828efaa9c71d4c0345929bf566952a70a309b2aea9
 
 ARG VERSION
 
