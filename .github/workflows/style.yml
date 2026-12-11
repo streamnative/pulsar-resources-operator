@@ -24,6 +24,9 @@ on:
       - "*"
 env:
   GOPRIVATE: github.com/streamnative
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build

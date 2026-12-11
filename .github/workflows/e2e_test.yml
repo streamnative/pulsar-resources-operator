@@ -23,6 +23,9 @@ on:
       - ".github/workflows/e2e_test.yml"
 env:
   GOPRIVATE: github.com/streamnative
+permissions:
+  contents: read
+
 jobs:
   e2e-test:
     name: E2e tests for Operators
@@ -37,19 +40,12 @@ jobs:
       WATCH_CERT_MANAGER_CRDS: "false"
     steps:
       - name: Free Disk Space (Ubuntu)
-        uses: jlumbroso/free-disk-space@f68fdb76e2ea636224182cfb7377ff9a1708f9b8 # v1.3.0
-        with:
-          # this might remove tools that are actually needed,
-          # if set to "true" but frees about 6 GB
-          tool-cache: false
-          # all of these default to true, but feel free to set to
-          # "false" if necessary for your workflow
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: true
+        run: |
+          df -h
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo docker image prune --all --force
+          sudo swapoff -a && sudo rm -f /mnt/swapfile
+          df -h
 
       - name: Cleanup disk
         run: sudo rm -rf /usr/local/.ghcup
@@ -115,8 +111,3 @@ jobs:
           cd tests
           go mod tidy
           ~/go/bin/ginkgo --trace --progress ./operator
-
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 15
-        if: failure()

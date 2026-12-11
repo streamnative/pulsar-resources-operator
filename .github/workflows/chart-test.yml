@@ -26,6 +26,9 @@ on:
 env:
   GOPRIVATE: github.com/streamnative
 
+permissions:
+  contents: read
+
 jobs:
   lint-test:
     runs-on: ubuntu-22.04
@@ -102,11 +105,6 @@ jobs:
             yamllint $i.yaml --config-file lintconf.yaml
           done
 
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 10
-        if: failure()
-
   install-on-v1-26:
     runs-on: ubuntu-22.04
     needs: lint-test
@@ -180,11 +178,6 @@ jobs:
 
           echo "All pods are running properly!"
           kubectl get pods -n chart-testing
-
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 10
-        if: failure()
 
   install-on-v1-27:
     runs-on: ubuntu-22.04
@@ -260,11 +253,6 @@ jobs:
           echo "All pods are running properly!"
           kubectl get pods -n chart-testing
 
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 10
-        if: failure()
-
   install-on-v1-28:
     runs-on: ubuntu-22.04
     needs: lint-test
@@ -339,11 +327,6 @@ jobs:
           echo "All pods are running properly!"
           kubectl get pods -n chart-testing
 
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 10
-        if: failure()
-
   install-on-v1-29:
     runs-on: ubuntu-22.04
     needs: lint-test
@@ -417,8 +400,3 @@ jobs:
 
           echo "All pods are running properly!"
           kubectl get pods -n chart-testing
-
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@35b54afac29c97fb54faba5b513f8fbd1882f113 # v3
-        timeout-minutes: 10
-        if: failure()
