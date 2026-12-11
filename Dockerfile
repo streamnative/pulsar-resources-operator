@@ -18,11 +18,7 @@
 # multi-platform build (docker buildx build --platform linux/amd64,linux/arm64) gives each image its own binary.
 FROM --platform=$BUILDPLATFORM golang:1.26.10-alpine3.23@sha256:78e7f1e419545bc4b8b5ee8a40a99ddb5df1216d38681dbab2eeb1fdb2427f43 AS builder
 
-ARG ACCESS_TOKEN="none"
-
-RUN go env -w GOPRIVATE=github.com/streamnative \
-    && apk add --no-cache ca-certificates git \
-    && git config --global url."https://${ACCESS_TOKEN}:@github.com/".insteadOf "https://github.com/"
+RUN apk add --no-cache ca-certificates git
 
 WORKDIR /workspace
 # Copy the Go Modules manifests
