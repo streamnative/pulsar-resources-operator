@@ -13,7 +13,7 @@
 # limitations under the License.
 
 # Build the manager binary
-FROM golang:1.26.10-alpine3.23@sha256:78e7f1e419545bc4b8b5ee8a40a99ddb5df1216d38681dbab2eeb1fdb2427f43 as builder
+FROM golang:1.26.10-alpine3.23 as builder
 
 RUN go env -w GOPRIVATE=github.com/streamnative \
     && apk add --no-cache ca-certificates git
@@ -37,7 +37,7 @@ COPY pkg/ pkg/
 RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GO111MODULE=on go build -a -o manager main.go
 
 # Package the manager with the distribution's current CA trust store.
-FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 AS runtime
+FROM alpine:3.23 AS runtime
 
 # Upgrade all packages to get latest versions with security fixes
 RUN apk upgrade --no-cache \
