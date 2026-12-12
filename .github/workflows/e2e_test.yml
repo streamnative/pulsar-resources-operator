@@ -20,9 +20,18 @@ on:
       - "*"
     paths:
       - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - "go.work"
+      - "go.work.sum"
+      - "tests/go.mod"
+      - "tests/go.sum"
       - ".github/workflows/e2e_test.yml"
 env:
   GOPRIVATE: github.com/streamnative
+permissions:
+  contents: read
+
 jobs:
   e2e-test:
     name: E2e tests for Operators
@@ -33,40 +42,30 @@ jobs:
     env:
       ALWAYS_UPDATE_PULSAR_RESOURCE: ${{ matrix.alwaysUpdatePulsar }}
       GOPRIVATE: github.com/streamnative
-      ACCESS_TOKEN: ${{ secrets.SNBOT_GITHUB_TOKEN }}
       IMAGE: streamnative/sn-platform:2.10.4.3
       WATCH_CERT_MANAGER_CRDS: "false"
     steps:
       - name: Free Disk Space (Ubuntu)
-        uses: jlumbroso/free-disk-space@v1.3.0
-        with:
-          # this might remove tools that are actually needed,
-          # if set to "true" but frees about 6 GB
-          tool-cache: false
-          # all of these default to true, but feel free to set to
-          # "false" if necessary for your workflow
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: true
+        run: |
+          df -h
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo docker image prune --all --force
+          sudo swapoff -a && sudo rm -f /mnt/swapfile
+          df -h
 
       - name: Cleanup disk
         run: sudo rm -rf /usr/local/.ghcup
 
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
+        with:
+          persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.work
         id: go
-
-      - name: Set up Git token
-        run: |
-          git config --global url."https://${ACCESS_TOKEN}:@github.com/".insteadOf "https://github.com/"
 
       - name: Set up Ginkgo
         run: |
@@ -120,8 +119,3 @@ jobs:
           cd tests
           go mod tidy
           ~/go/bin/ginkgo --trace --progress ./operator
-
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@v3
-        timeout-minutes: 15
-        if: failure()

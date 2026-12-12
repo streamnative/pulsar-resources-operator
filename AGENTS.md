@@ -37,7 +37,7 @@
 - PRs should: describe motivation, link issues, include test updates, and update `docs/` or `charts/` when user-visible.
 
 ## Security & Configuration Tips
-- Never commit secrets. Pass tokens via env (e.g., `ACCESS_TOKEN` for image builds).
+- Never commit secrets. Builds and CI need no tokens: every Go module is public.
 - After API changes, run `make manifests generate` and then `make copy-crds`.
 
 ## Agent-Specific Notes

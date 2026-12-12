@@ -16,18 +16,20 @@
 name: Check License Header
 on:
   pull_request:
-  push:
-    branches:
-      - main
+
+permissions:
+  contents: read
 
 jobs:
   license-check:
     name: check license header
     runs-on: ubuntu-22.04
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
+      with:
+        persist-credentials: false
 
     - name: Check License Header
-      uses: apache/skywalking-eyes@v0.4.0
+      uses: apache/skywalking-eyes@438e4ea5682269933ea2c8b5608662e52af26959 # v0.4.0
       with:
         mode: check
