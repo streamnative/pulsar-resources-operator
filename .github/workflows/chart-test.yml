@@ -39,6 +39,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Check if the CRDs are update to date
@@ -112,6 +113,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
         with:
+          persist-credentials: false
           fetch-depth: 0
         if: ${{ needs.lint-test.outputs.changed == 'true' }}
 
@@ -186,6 +188,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
         with:
+          persist-credentials: false
           fetch-depth: 0
         if: ${{ needs.lint-test.outputs.changed == 'true' }}
 
@@ -260,6 +263,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
         with:
+          persist-credentials: false
           fetch-depth: 0
         if: ${{ needs.lint-test.outputs.changed == 'true' }}
 
@@ -334,6 +338,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
         with:
+          persist-credentials: false
           fetch-depth: 0
         if: ${{ needs.lint-test.outputs.changed == 'true' }}
 
