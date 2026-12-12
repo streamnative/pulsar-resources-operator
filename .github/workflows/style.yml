@@ -49,3 +49,34 @@ jobs:
         run: |
           ./scripts/verify_gofmt.sh ./...
           ./scripts/verify_govet.sh ./...
+
+  unit-test:
+    name: Build and run unit tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out code into the Go module directory
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.work
+          cache: false
+
+      - name: Build the manager
+        run: go build -o bin/manager main.go
+
+      # Runs the controller and package tests against envtest (a local kube-apiserver and etcd).
+      - name: Run unit tests
+        run: make test
+
+      # make test regenerates the deepcopy code and runs go fmt; fail if that changed any Go file.
+      # The CRD manifests under config/crd/bases are not compared: the committed ones carry
+      # license headers and were generated with an older controller-gen than the Makefile pins.
+      - name: Check generated Go code is up to date
+        run: |
+          git add --intent-to-add -- '*.go'
+          git diff --exit-code -- '*.go'

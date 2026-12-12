@@ -20,6 +20,12 @@ on:
       - "*"
     paths:
       - "**.go"
+      - "go.mod"
+      - "go.sum"
+      - "go.work"
+      - "go.work.sum"
+      - "tests/go.mod"
+      - "tests/go.sum"
       - ".github/workflows/e2e_test.yml"
 env:
   GOPRIVATE: github.com/streamnative

@@ -146,7 +146,7 @@ echo "Running goimports to fix imports in generated files..."
 # Ensure goimports is installed
 if ! command -v goimports &> /dev/null; then
     echo "goimports not found, installing..."
-    GO111MODULE=on go install golang.org/x/tools/cmd/goimports@latest
+    GO111MODULE=on go install golang.org/x/tools/cmd/goimports@v0.49.0
 fi
 
 # Get goimports path
