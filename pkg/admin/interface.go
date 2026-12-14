@@ -387,7 +387,7 @@ func NewPulsarAdmin(conf PulsarAdminConfig) (PulsarAdmin, error) {
 	var keyFile *os.File
 	var keyFilePath string
 	var err error
-	var adminClient admin.Client
+	var authProvider auth.Provider
 
 	cfg := &config.Config{
 		WebServiceURL:                 conf.WebServiceURL,
@@ -422,7 +422,7 @@ func NewPulsarAdmin(conf PulsarAdminConfig) (PulsarAdmin, error) {
 		cfg.KeyFile = keyFilePath
 		cfg.Scope = conf.Scope
 
-		oauthProvider, err := newAuthenticationOAuth2WithFlow(oauth2.Issuer{
+		authProvider, err = newAuthenticationOAuth2WithFlow(oauth2.Issuer{
 			IssuerEndpoint: conf.IssuerEndpoint,
 			ClientID:       conf.ClientID,
 			Audience:       conf.Audience,
@@ -435,37 +435,24 @@ func NewPulsarAdmin(conf PulsarAdminConfig) (PulsarAdmin, error) {
 		if err != nil {
 			return nil, err
 		}
-		adminClient, err = admin.NewPulsarClientWithAuthProvider(cfg, oauthProvider)
-		if err != nil {
-			return nil, err
-		}
-	} else if conf.TokenFilePath != "" {
-		cfg.TokenFile = conf.TokenFilePath
-
-		adminClient, err = admin.New(cfg)
-		if err != nil {
-			return nil, err
-		}
-	} else if conf.Token != "" {
-		cfg.Token = conf.Token
-
-		adminClient, err = admin.New(cfg)
-		if err != nil {
-			return nil, err
-		}
-	} else if conf.ClientCertificatePath != "" {
-		cfg.AuthPlugin = auth.TLSPluginName
-		cfg.AuthParams = fmt.Sprintf("{\"tlsCertFile\": %q, \"tlsKeyFile\": %q}", conf.ClientCertificatePath, conf.ClientCertificateKeyPath)
-
-		adminClient, err = admin.New(cfg)
-		if err != nil {
-			return nil, err
-		}
 	} else {
-		adminClient, err = admin.New(cfg)
+		switch {
+		case conf.TokenFilePath != "":
+			cfg.TokenFile = conf.TokenFilePath
+		case conf.Token != "":
+			cfg.Token = conf.Token
+		case conf.ClientCertificatePath != "":
+			cfg.AuthPlugin = auth.TLSPluginName
+			cfg.AuthParams = fmt.Sprintf("{\"tlsCertFile\": %q, \"tlsKeyFile\": %q}", conf.ClientCertificatePath, conf.ClientCertificateKeyPath)
+		}
+		authProvider, err = auth.GetAuthProvider(cfg)
 		if err != nil {
 			return nil, err
 		}
+	}
+	adminClient, err := newTopicPermissionsClient(cfg, authProvider)
+	if err != nil {
+		return nil, err
 	}
 	pulsarAdminClient := &PulsarAdminClient{
 		adminClient,
