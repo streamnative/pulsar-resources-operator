@@ -143,12 +143,12 @@ run: manifests generate generate-internal fmt vet license-fix ## Run a controlle
 
 .PHONY: docker-build
 docker-build: test ## Build docker image with the manager.
-	docker build -t ${IMG} . --build-arg ACCESS_TOKEN=${ACCESS_TOKEN}
+	docker build -t ${IMG} .
 
 # Build image for redhat certification
 .PHONY: docker-build-redhat
 docker-build-redhat:
-	docker build -f redhat.Dockerfile . -t ${IMG} --build-arg ACCESS_TOKEN=${ACCESS_TOKEN} --build-arg VERSION=${VERSION} --no-cache
+	docker build -f redhat.Dockerfile . -t ${IMG} --build-arg VERSION=${VERSION} --no-cache
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.
