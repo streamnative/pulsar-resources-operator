@@ -39,6 +39,11 @@ The `actions` field can include one or more of the following (for more details, 
 
 If the `actions` field is omitted, no specific actions will be granted, effectively revoking all permissions for the specified roles on the resource.
 
+Topic roles containing `/` require the broker's v2 bulk topic permission APIs
+(`grantPermissionsOnTopics` and `revokePermissionsOnTopics`, available in Pulsar
+4.0.14). The operator sends the role in the request body instead of the URL path.
+Topic roles without `/` and namespace permissions continue to use their existing APIs.
+
 ### Lifecycle Policy
 
 The `lifecyclePolicy` field determines what happens to the Pulsar permissions when the Kubernetes `PulsarPermission` resource is deleted:
