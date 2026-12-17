@@ -25,7 +25,7 @@ arch=${platform#linux/}
 
 image=${1:-pulsar-resources-operator-ca-test:$arch}
 if [ "$#" -eq 0 ]; then
-  # Exercise the production runtime stage without downloading private Go modules.
+  # Exercise the production runtime stage without building the manager.
   docker build --platform "$platform" --target runtime \
     -f "$repo_dir/Dockerfile" -t "$image" "$repo_dir"
 fi
