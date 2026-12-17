@@ -16,7 +16,7 @@
 # digest together (docker buildx imagetools inspect <image>:<tag>).
 # The builder runs on the build host's platform and cross-compiles the manager for the target platform, so a
 # multi-platform build (docker buildx build --platform linux/amd64,linux/arm64) gives each image its own binary.
-FROM --platform=$BUILDPLATFORM golang:1.26.10-alpine3.23@sha256:78e7f1e419545bc4b8b5ee8a40a99ddb5df1216d38681dbab2eeb1fdb2427f43 AS builder
+FROM --platform=$BUILDPLATFORM golang:1.26.12-alpine3.24@sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef AS builder
 
 RUN apk add --no-cache ca-certificates git
 
