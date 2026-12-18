@@ -81,7 +81,7 @@ func (r *PulsarTenantReconciler) Reconcile(ctx context.Context) error {
 	return nil
 }
 
-// ReconcileTenant move the current state of the toic closer to the desired state
+// ReconcileTenant applies the desired tenant configuration to Pulsar.
 func (r *PulsarTenantReconciler) ReconcileTenant(ctx context.Context, pulsarAdmin admin.PulsarAdmin,
 	tenant *resourcev1alpha1.PulsarTenant) error {
 	log := r.log.WithValues("name", tenant.Name, "namespace", tenant.Namespace)
@@ -121,14 +121,11 @@ func (r *PulsarTenantReconciler) ReconcileTenant(ctx context.Context, pulsarAdmi
 		return nil
 	}
 
+	// The first spec edit has generation 2 while the last successful reconcile is still at 1.
 	tenantParams := &admin.TenantParams{
 		AdminRoles:      tenant.Spec.AdminRoles,
 		AllowedClusters: tenant.Spec.AllowedClusters,
-	}
-	// If ObeservedGeneration is greater than 1, means the tenant alreday been created
-	// So it will been updated in ApplyTenant
-	if tenant.Status.ObservedGeneration > 1 {
-		tenantParams.Changed = true
+		Changed:         tenant.Status.ObservedGeneration > 0 && tenant.Generation > 1,
 	}
 
 	if refs := tenant.Spec.GeoReplicationRefs; len(refs) != 0 {
