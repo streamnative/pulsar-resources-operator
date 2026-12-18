@@ -167,16 +167,17 @@ func (p *PulsarAdminClient) ApplyTenant(name string, params *TenantParams) error
 	}
 	if params.Changed {
 		err := p.adminClient.Tenants().Update(param)
-		if err != nil {
-			return err
+		if IsNotFound(err) {
+			// The connection may now point to a cluster where this tenant does not exist.
+			return p.adminClient.Tenants().Create(param)
 		}
-	} else {
-		err := p.adminClient.Tenants().Create(param)
-		if err != nil && !IsAlreadyExist(err) {
-			return err
-		}
+		return err
 	}
-	return nil
+	err := p.adminClient.Tenants().Create(param)
+	if IsAlreadyExist(err) {
+		return nil
+	}
+	return err
 }
 
 // ApplyNamespace creates a namespace with policies

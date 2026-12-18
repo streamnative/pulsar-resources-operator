@@ -118,7 +118,13 @@ After applying changes, always verify the status of the update using:
 ```shell
 kubectl -n test get pulsartenant.resource.streamnative.io test-pulsar-tenant
 ```
-The `OBSERVED_GENERATION` should increment, and `READY` should become `True` when the update is complete.
+The `OBSERVED_GENERATION` should match `metadata.generation`, and `READY` should become `True`. Verify the admin roles and allowed clusters on the broker:
+
+```shell
+pulsar-admin tenants get test-tenant
+```
+
+Older versions could report the first spec update as ready while Pulsar still had the original values. If the values differ after upgrading, follow the [reconciliation recovery steps](pulsar_resource_lifecycle.md#reconciliation-skip-behavior).
 
 Please note the following important points when updating a Pulsar tenant:
 

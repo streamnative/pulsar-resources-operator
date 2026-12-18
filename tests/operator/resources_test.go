@@ -272,19 +272,25 @@ var _ = Describe("Resources", func() {
 				}, "240s", "100ms").Should(BeTrue())
 			})
 
-			It("should update the pulsartenant successfully", func() {
-				ptenant.Spec.AdminRoles = append(ptenant.Spec.AdminRoles, "ironman")
-				err := k8sClient.Create(ctx, ptenant)
-				Expect(err == nil || apierrors.IsAlreadyExists(err)).Should(BeTrue())
-			})
+			It("should apply the first admin role change to the Pulsar tenant", func() {
+				key := types.NamespacedName{Namespace: namespaceName, Name: ptenantName}
+				Expect(k8sClient.Get(ctx, key, ptenant)).Should(Succeed())
+				ptenant.Spec.AdminRoles = []string{"ironman"}
+				Expect(k8sClient.Update(ctx, ptenant)).Should(Succeed())
 
-			It("should be ready", func() {
-				Eventually(func() bool {
-					t := &v1alphav1.PulsarTenant{}
-					tns := types.NamespacedName{Namespace: namespaceName, Name: ptenantName}
-					Expect(k8sClient.Get(ctx, tns, t)).Should(Succeed())
-					return v1alphav1.IsPulsarResourceReady(t)
-				}, "240s", "100ms").Should(BeTrue())
+				Eventually(func(g Gomega) {
+					current := &v1alphav1.PulsarTenant{}
+					g.Expect(k8sClient.Get(ctx, key, current)).Should(Succeed())
+					g.Expect(current.Status.ObservedGeneration).To(Equal(ptenant.Generation))
+					g.Expect(v1alphav1.IsPulsarResourceReady(current)).To(BeTrue())
+				}, "240s", "100ms").Should(Succeed())
+
+				stdout, stderr, err := utils.ExecInPod(k8sConfig, namespaceName, brokerName+"-broker-0",
+					brokerName+"-broker", "./bin/pulsar-admin tenants get "+tenantName)
+				Expect(err).Should(Succeed(), stderr)
+				var tenant pulsarutils.TenantData
+				Expect(json.Unmarshal([]byte(stdout), &tenant)).Should(Succeed())
+				Expect(tenant.AdminRoles).To(ConsistOf(ptenant.Spec.AdminRoles))
 			})
 		})
 
