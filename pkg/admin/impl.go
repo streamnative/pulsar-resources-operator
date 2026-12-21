@@ -1849,7 +1849,12 @@ func (t *TopicPermission) Grant(client admin.Client) error {
 	adminTopic := client.Topics()
 
 	for _, role := range t.Roles {
-		err := adminTopic.GrantPermission(*topicName, role, actions)
+		var err error
+		if strings.Contains(role, "/") {
+			err = postTopicPermission(client, topicName.String(), role, actions)
+		} else {
+			err = adminTopic.GrantPermission(*topicName, role, actions)
+		}
 		if err != nil {
 			return err
 		}
@@ -1866,7 +1871,12 @@ func (t *TopicPermission) Revoke(client admin.Client) error {
 	adminTopic := client.Topics()
 
 	for _, role := range t.Roles {
-		err := adminTopic.RevokePermission(*topicName, role)
+		var err error
+		if strings.Contains(role, "/") {
+			err = postTopicPermission(client, topicName.String(), role, nil)
+		} else {
+			err = adminTopic.RevokePermission(*topicName, role)
+		}
 		if err != nil && !IsPermissionNotFound(err) {
 			return err
 		}
